@@ -151,7 +151,7 @@ if __name__ == "__main__":
 
     # --- Hyperparameters ---
     HIDDEN_SIZE = 64
-    EPOCHS      = 1000
+    EPOCHS      = 100
     LR          = 0.01
     N_TRAIN     = 1000
     N_TEST      = 250
@@ -189,7 +189,7 @@ if __name__ == "__main__":
 
     # --- Train ---
     print(f"\nTraining for {EPOCHS} epochs  (lr={LR}, hidden={HIDDEN_SIZE})...")
-    losses = model.train(train_data, epochs=EPOCHS, print_every=100)
+    losses = model.train(train_data, epochs=EPOCHS, print_every=10)
     print("Training complete.")
 
     save_model(encoder, decoder, path="task2_weights.npz")
@@ -203,7 +203,7 @@ if __name__ == "__main__":
     plot_loss(
         losses,
         title="Task 2 (Secret Accountant) — Loss vs. Epoch",
-        save_path="task2_loss_curve.png",
+        save_path="images/task2_loss_curve.png",
     )
 
     sample_input_str = "15+08"
@@ -212,5 +212,5 @@ if __name__ == "__main__":
         enc_vocab.encode(list(sample_input_str)),
         token_labels=list(sample_input_str),
         title=f"Task 2 — Encoder Hidden State  |  input: '{sample_input_str}'",
-        save_path="task2_hidden_heatmap.png",
+        save_path="images/task2_hidden_heatmap.png",
     )
