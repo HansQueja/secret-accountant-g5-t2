@@ -1,0 +1,154 @@
+"""
+inference.py
+
+We can use this to do testings with the trained model.
+
+Run this AFTER training:
+    python task2_secret_accountant.py   # produces task2_weights.npz
+    python task2_inference.py           # loads weights, runs inference
+
+Two modes
+1. Batch mode  — predicts on a list of hard-coded examples and prints a table.
+2. Interactive — we can type our own examples here 
+
+Usage
+    # Batch mode:
+    python task2_inference.py
+
+    # Interactive mode:
+    python task2_inference.py --interactive
+"""
+
+import sys
+
+from rnn_core import Vocabulary, Seq2Seq, load_model
+
+
+# ============================================================
+# Vocabulary so that we know what we are working on
+# ============================================================
+
+def build_vocabs():
+    enc_tokens = list('0123456789') + ['+', '<PAD>']
+    dec_tokens = list('0123456789') + ['<SOS>', '<EOS>']
+    return Vocabulary(enc_tokens), Vocabulary(dec_tokens)
+
+
+# ============================================================
+# Inference methods
+# ============================================================
+
+WEIGHTS_PATH = "task2_weights.npz"
+HIDDEN_SIZE  = 64
+
+
+def predict_sum(model, enc_vocab, dec_vocab, a: int, b: int) -> str:
+    input_str = f"{a:02d}+{b:02d}"
+    enc_input = enc_vocab.encode(list(input_str))
+    sos_vec   = dec_vocab.one_hot('<SOS>')
+    eos_idx   = dec_vocab.tok2idx['<EOS>']
+
+    pred_ids = model.predict(enc_input, sos_vec, eos_idx, max_len=5)
+    return ''.join(dec_vocab.decode(pred_ids))
+
+
+def run_batch(model, enc_vocab, dec_vocab):
+    examples = [
+        (3,  5),
+        (11, 7),
+        (15, 8),
+        (0,  0),
+        (49, 49),
+        (20, 20),
+        (7,  3),
+        (12, 31),
+        (0,  9),
+        (44, 5),
+    ]
+
+    print("\n--- Batch inference ---")
+    print(f"  {'Input':<10} {'Expected':<10} {'Predicted':<12} {'OK?'}")
+    print("  " + "-" * 40)
+
+    n_correct = 0
+    for a, b in examples:
+        expected  = f"{a + b:02d}"
+        predicted = predict_sum(model, enc_vocab, dec_vocab, a, b)
+        mark      = "✓" if predicted == expected else "✗"
+        if predicted == expected:
+            n_correct += 1
+        print(f"  {a:02d}+{b:02d}     {expected:<10} {predicted:<14} {mark}")
+
+    print(f"\n  Accuracy: {n_correct}/{len(examples)}")
+
+
+def run_interactive(model, enc_vocab, dec_vocab):
+    """
+    Prompt the user to type addition expressions and show the model's answer.
+
+    Accepted formats: "3+5", "03+05", "3 + 5"
+    Type 'quit' or 'exit' to stop.
+    """
+    print("\n--- Interactive inference ---")
+    print("  Enter an addition expression (e.g. '15+8' or '3 + 5').")
+    print("  Type 'quit' to exit.\n")
+
+    while True:
+        raw = input("  > ").strip()
+
+        if raw.lower() in ('quit', 'exit', 'q'):
+            print("  Goodbye!")
+            break
+
+        # Parse input — accept "A+B" or "A + B"
+        raw_clean = raw.replace(' ', '')
+        if '+' not in raw_clean:
+            print("  Format not recognised. Use 'A+B', e.g. '15+8'.")
+            continue
+
+        parts = raw_clean.split('+')
+        if len(parts) != 2:
+            print("  Please enter exactly one '+' operator.")
+            continue
+
+        try:
+            a, b = int(parts[0]), int(parts[1])
+        except ValueError:
+            print("  Both operands must be integers.")
+            continue
+
+        if not (0 <= a <= 99 and 0 <= b <= 99):
+            print("  Operands must be between 0 and 99.")
+            continue
+
+        expected  = f"{a + b:02d}"
+        predicted = predict_sum(model, enc_vocab, dec_vocab, a, b)
+        mark      = "✓" if predicted == expected else "✗"
+
+        print(f"  {a:02d}+{b:02d} = {predicted}   (correct: {expected})  {mark}\n")
+
+
+# ============================================================
+# Main function
+# ============================================================
+
+if __name__ == "__main__":
+
+    print("=" * 55)
+    print("  Task 2: Secret Accountant — Inference")
+    print("=" * 55)
+
+    enc_vocab, dec_vocab = build_vocabs()
+    encoder, decoder = load_model(
+        path        = WEIGHTS_PATH,
+        input_size  = enc_vocab.size,
+        hidden_size = HIDDEN_SIZE,
+        output_size = dec_vocab.size,
+    )
+    model = Seq2Seq(encoder, decoder)
+
+    if '--interactive' in sys.argv:
+        run_interactive(model, enc_vocab, dec_vocab)
+    else:
+        run_batch(model, enc_vocab, dec_vocab)
+        print("\n  Tip: run with --interactive for custom inputs.")
