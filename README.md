@@ -188,15 +188,15 @@ We can also perform an interactive test of our model using the `--inference` arg
 
 ## Analysis Questions
 
-##### 1. Did the model produce the corret output on test examples?
+#### 1. Did the model produce the corret output on test examples?
 
 Yes it did! Although it had some cases where it had a margin of error of ~1-3. It shows that the model still got to the right range of values, but not to the exact value. We could amend it by including them to the training values or increasing the number of epochs, although the current model is sufficiently capable.
 
-##### 2. How fast did the loss decrease?
+#### 2. How fast did the loss decrease?
 
 We initially tested the model with a thousand epochs, but we immediately saw a drop in the first ~30 epochs.
 
-##### 3. What patterns appeared in the hidden-state heatmap?
+#### 3. What patterns appeared in the hidden-state heatmap?
 
 The following is the hidden-state heatmap for a specific example:
 
@@ -205,7 +205,7 @@ Figure 2. Encoder Hidden State valules for each time step, showing how their tah
 
 Later time steps show a drastic change of values (after taking in the plus operator), which indicates the encoder's crucial decision towards the context token result. This makes sense since the two values after the operator will literally influence the resulting sum of the provided input, and so the hidden states starts to ramp up in their values.
 
-##### 4. What does the result suggest about the strengths and limits of Encoder-Decoder RNNs?
+#### 4. What does the result suggest about the strengths and limits of Encoder-Decoder RNNs?
 
 The Encoder-Decoder RNN in this situation was pretty helpful in processing such mathematical strings. It allowed the Encoder-Decoder setup (technically two interconnected RNNs) to focus on two main tasks (which is recognizing patterns and structuring outputs). It also addresses the main issue of a classic RNN when it comes to variable-length inputs. This setup would be beneficial for more complex problems, as a general RNN would probably be able to perform okay, but not as well as this model. 
 
