@@ -7,7 +7,7 @@ The decoder outputs the two-digit sum "08".
 
 Vocab
 -----
-Encoder : digits 0-9, '+', '<PAD>'
+Encoder : digits 0-9, '+'
 Decoder : digits 0-9, '<SOS>', '<EOS>'
 
 Both operands are capped at 49 so the sum is always ≤ 98
@@ -34,10 +34,10 @@ from rnn_core import (
 
 def build_vocabs():
     """
-    Encoder vocab : '0'-'9', '+', '<PAD>'       (12 tokens)
+    Encoder vocab : '0'-'9', '+'     (11 tokens)
     Decoder vocab : '0'-'9', '<SOS>', '<EOS>'   (12 tokens)
     """
-    enc_tokens = list('0123456789') + ['+', '<PAD>']
+    enc_tokens = list('0123456789') + ['+']
     dec_tokens = list('0123456789') + ['<SOS>', '<EOS>']
     return Vocabulary(enc_tokens), Vocabulary(dec_tokens)
 
@@ -60,31 +60,31 @@ def generate_data(enc_vocab, dec_vocab, n_samples=1000, max_num=49):
         enc_vocab  : encoder Vocabulary
         dec_vocab  : decoder Vocabulary
         n_samples  : number of training examples to generate
-        max_num    : upper bound for each operand (keeps sum ≤ 98, always 2 digits)
+        max_num    : upper bound for each operand
 
     Returns:
         list of (enc_input, dec_input, dec_target) tuples
     """
     dataset = []
-
+ 
     for _ in range(n_samples):
         a = random.randint(0, max_num)
         b = random.randint(0, max_num)
         s = a + b
-
-        input_str  = f"{a:02d}+{b:02d}"
-        output_str = f"{s:02d}"    
-
+ 
+        input_str  = f"{a}+{b}"    # e.g. "3+5", "3+15", "15+49"
+        output_str = str(s)        # e.g. "8",   "18",   "64"
+ 
         enc_input = enc_vocab.encode(list(input_str))
-
+ 
         dec_input_tokens  = ['<SOS>'] + list(output_str)
         dec_target_tokens = list(output_str) + ['<EOS>']
-
+ 
         dec_input  = dec_vocab.encode(dec_input_tokens)
         dec_target = [dec_vocab.tok2idx[t] for t in dec_target_tokens]
-
+ 
         dataset.append((enc_input, dec_input, dec_target))
-
+ 
     return dataset
 
 
@@ -150,11 +150,11 @@ if __name__ == "__main__":
     random.seed(42)
 
     # --- Hyperparameters ---
-    HIDDEN_SIZE = 64
-    EPOCHS      = 100
+    HIDDEN_SIZE = 128
+    EPOCHS      = 200
     LR          = 0.01
-    N_TRAIN     = 1000
-    N_TEST      = 250
+    N_TRAIN     = 2000
+    N_TEST      = 500
 
     print("=" * 55)
     print("  Task 2: Secret Accountant — Encoder-Decoder RNN")
